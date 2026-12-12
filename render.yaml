@@ -1,0 +1,26 @@
+services:
+  - type: web
+    name: gatehouse-api
+    runtime: python
+    plan: free
+    buildCommand: pip install -r backend/requirements.txt
+    startCommand: cd backend && uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: GATEHOUSE_ENV
+        value: production
+      - key: GITHUB_WEBHOOK_SECRET
+        value: gatehouse-dev-secret
+
+  - type: web
+    name: gatehouse-ui
+    runtime: static
+    buildCommand: cd frontend && npm install && npm run build
+    staticPublishPath: frontend/dist
+    routes:
+      - type: rewrite
+        source: /api/*
+        destination: https://gatehouse-api.onrender.com/api/*
+      - type: rewrite
+        source: /health
+        destination: https://gatehouse-api.onrender.com/health
